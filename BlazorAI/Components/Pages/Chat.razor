@@ -3,7 +3,6 @@
 @using BlazorAI.Services.Chatbots
 @using BlazorAI.Utilities
 @implements IDisposable
-@inject IChatbot ChatSession
 @inject IJSRuntime JS
 
 <div class="chat-wrapper">
@@ -87,6 +86,9 @@
 </div>
 
 @code {
+	[Inject(Key = "chat")]
+	public IChatbot ChatSession { get; set; } = null!;
+
 	private readonly ChatInputModel model = new();
 	private ElementReference messagesContainer;
 	private bool needsScroll;

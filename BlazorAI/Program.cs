@@ -1,12 +1,13 @@
-using Anthropic;
 using BlazorAI.Components;
 using BlazorAI.Data;
+using BlazorAI.RAG.Chatbots;
+using BlazorAI.RAG.Services;
 using BlazorAI.Services;
 using BlazorAI.Services.Chatbots;
 using BlazorAI.Utilities;
+using CommunityToolkit.VectorData.InMemory;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
-using OpenAI;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,7 +19,22 @@ builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
 	options.UseSqlite("Data Source=mydb.db"));
 
 builder.Services.AddScoped<IPersonsService, PersonsService>();
-builder.Services.AddScoped<IChatbot, Chatbot>();
+builder.Services.AddKeyedScoped<IChatbot, Chatbot>("chat");
+builder.Services.AddKeyedScoped<IChatbot, ChatbotRag>("chat-rag");
+
+builder.Services.AddSingleton<DocumentsInMemoryService>();
+#pragma warning disable S125
+//builder.Services.AddSingleton<IRagService, RagInMemoryService>();
+builder.Services.AddSingleton<IRagService, AzureSearchRagService>();
+#pragma warning restore S125
+builder.Services.AddSingleton<InMemoryVectorStore>();
+
+builder.Services.AddTransient<IMarkdownRepository, LocalMarkdownRepository>();
+
+builder.Services.AddSingleton<RagIndexAzureSearchService>();
+builder.Services.AddScoped<IVectorStore, VectorStoreClientAzureSearch>();
+
+builder.Services.AddSingleton<IEmbeddingClientFactory, EmbeddingClientFactory>();
 
 builder.Services.AddTransient<IWeatherService, OpenWeatherService>();
 builder.Services.AddTransient<EvaluateConditionsService>();
