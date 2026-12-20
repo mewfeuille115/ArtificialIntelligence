@@ -1,0 +1,70 @@
+﻿@page "/documents/{FileName}"
+@using BlazorAI.RAG.Services
+@using Markdig
+@inject IMarkdownRepository MarkdownRepository
+
+<PageTitle>@PageTitle</PageTitle>
+
+@if (loading)
+{
+	<p>Cargando documento...</p>
+}
+else if (!string.IsNullOrWhiteSpace(error))
+{
+	<div class="alert alert-danger" role="alert">
+		@error
+	</div>
+}
+else
+{
+	<div class="markdown-container">
+		@((MarkupString)htmlRendered)
+	</div>
+}
+
+@code {
+	[Parameter]
+	public string FileName { get; set; } = default!;
+
+	private bool loading = true;
+	private string? error;
+	private string htmlRendered = string.Empty;
+	private string PageTitle => string.IsNullOrWhiteSpace(FileName)
+		? "Document"
+		: FileName;
+
+	private static readonly MarkdownPipeline pipeline = new MarkdownPipelineBuilder()
+		.UseAdvancedExtensions()
+		.Build();
+
+	protected override async Task OnParametersSetAsync()
+	{
+		loading = true;
+		error = null;
+		htmlRendered = string.Empty;
+
+		try
+		{
+			var decodedFileName = Uri.UnescapeDataString(FileName);
+
+			var markdown = await MarkdownRepository
+				.GetContentByFileName(decodedFileName);
+
+			if (string.IsNullOrWhiteSpace(markdown))
+			{
+				error = $"File '{decodedFileName}' not found.";
+				return;
+			}
+
+			htmlRendered = Markdown.ToHtml(markdown, pipeline);
+		}
+		catch (Exception ex)
+		{
+			error = $"An error occurred while loading the document: {ex.Message}";
+		}
+		finally
+		{
+			loading = false;
+		}
+	}
+}
